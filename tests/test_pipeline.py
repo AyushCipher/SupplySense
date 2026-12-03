@@ -77,3 +77,32 @@ def test_explanations_match_final_approval_status():
     for p in run.proposals:
         says_needs = "Needs approval" in p["explanation"]
         assert says_needs == p["needs_approval"], p["prop_id"]
+
+
+def test_structured_check_catches_misattributed_numbers():
+    from supplysense.llm import check_structured
+    facts = {"item": "SKU-06@HYD", "action_cost_inr": 12000, "net_benefit_inr": 45000,
+             "action_detail": {"qty": 40}}
+    good = ('{"explanation": "Move 40 units to SKU-06@HYD for INR 12,000; net benefit INR 45,000.",'
+            ' "claims": [{"field": "action_detail.qty", "value": 40},'
+            ' {"field": "action_cost_inr", "value": 12000}, {"field": "net_benefit_inr", "value": 45000}]}')
+    r = check_structured(good, facts)
+    assert r["json_valid"] and r["guard_pass"] and r["faithful"]
+    swapped = good.replace('"action_cost_inr", "value": 12000', '"action_cost_inr", "value": 45000')
+    r = check_structured(swapped, facts)
+    assert r["guard_pass"] and not r["faithful"]          # guard alone would accept this
+    r = check_structured('{"explanation": "Costs INR 99."}', facts)
+    assert not r["guard_pass"] and r["ungrounded"] == [99.0]
+    assert not check_structured("not json", facts)["json_valid"]
+
+
+def test_supplier_email_llm_guarded_with_template_fallback():
+    from supplysense.llm import draft_supplier_email
+    po = {"po_id": "PO-1", "qty": 100, "promised_day": 6, "revised_day": 12}
+    ok = ('{"subject": "PO-1 delay", "body": "Your ETA moved from day 6 to day 12. Please confirm.",'
+          ' "claims": [{"field": "promised_day", "value": 6}, {"field": "revised_day", "value": 12}]}')
+    text, src = draft_supplier_email(po, "SKU-01", "BLR", "Please confirm.", lambda p: ok)
+    assert src == "llm" and text.startswith("Subject: PO-1 delay")
+    bad = ok.replace("day 12", "day 14")
+    text, src = draft_supplier_email(po, "SKU-01", "BLR", "Please confirm.", lambda p: bad)
+    assert src == "template" and "day 12" in text

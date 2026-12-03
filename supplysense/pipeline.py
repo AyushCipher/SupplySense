@@ -90,9 +90,10 @@ class PlanRun:
         if exc.kind == LATE_PO:
             po = next(p for p in self.tools.read_pos(self._token("supplier"), exc.key)
                       if p["po_id"] == exc.detail["po_id"])
-            prop["email_draft"] = llm_mod.supplier_email(
+            prop["email_draft"], prop["email_source"] = llm_mod.draft_supplier_email(
                 po, self.scn.nodes[exc.key].sku, self.scn.nodes[exc.key].wh,
-                "Please confirm the new date and tell us if a partial shipment is possible.")
+                "Please confirm the new date and tell us if a partial shipment is possible.",
+                self.llm if self.llm is not None else None)
         self.tools.submit_proposal(tok, prop)
         self.tools.state.apply(action)          # plan of record reserves the resources
         if not needs:

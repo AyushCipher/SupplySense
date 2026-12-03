@@ -100,14 +100,39 @@ def bootstrap_ci(diffs: list[float], n: int = 2000, seed: int = 0) -> tuple[floa
     return means[int(0.025 * n)], means[int(0.975 * n)]
 
 
+DATASETS = {
+    "synthetic": "synthetic demand and supply (data_gen.py)",
+    "m5": ("REAL demand (M5 Walmart daily unit sales, stores CA_1-3, 312 items selling >= 2/day) + "
+           "synthetic supply side (stock, POs, suppliers). Unit cost = 60% of M5 sell price, "
+           "converted at an assumed 83 INR/USD so both datasets share one INR cost model."),
+}
+
+
+def scenario_factory(dataset: str):
+    if dataset == "synthetic":
+        return generate
+    if dataset == "m5":
+        from .real_data import load_panel, m5_scenario
+        panel = load_panel()
+        return lambda seed: m5_scenario(seed, panel)
+    raise ValueError(f"unknown dataset {dataset}")
+
+
 def run_eval(n_scenarios: int = 200, start_seed: int = 1000, approval_threshold: float | None = None,
-             max_residual_risk: float = 0.40) -> dict:
+             max_residual_risk: float = 0.40, dataset: str = "synthetic") -> dict:
     conf = {k: {"tp": 0, "fp": 0, "fn": 0} for k in (STOCKOUT, LATE_PO, EXCESS)}
     shock_hits = shock_total = 0
     rows = []
     approvals = spend_props = 0
+    abs_err = bias = actual_total = 0.0
+    make = scenario_factory(dataset)
     for seed in range(start_seed, start_seed + n_scenarios):
-        scn = generate(seed)
+        scn = make(seed)
+        for key, node in scn.nodes.items():
+            act = scn.realized_demand[key]
+            abs_err += sum(abs(f - a) for f, a in zip(node.forecast, act))
+            bias += sum(f - a for f, a in zip(node.forecast, act))
+            actual_total += sum(act)
         if approval_threshold is not None:
             scn.costs.approval_threshold = approval_threshold
         from .governance import ApprovalPolicy
@@ -143,7 +168,12 @@ def run_eval(n_scenarios: int = 200, start_seed: int = 1000, approval_threshold:
     diffs = [r["baseline_rop"]["total"] - r["agent_all"]["total"] for r in rows]
     diffs_auto = [r["baseline_rop"]["total"] - r["agent_auto_only"]["total"] for r in rows]
     out = {
+        "dataset": dataset,
+        "data_description": DATASETS[dataset],
         "scenarios": n_scenarios,
+        "seeds": [start_seed, start_seed + n_scenarios - 1],
+        "forecast_accuracy": {"wape": round(abs_err / actual_total, 3),
+                              "bias_pct": round(100 * bias / actual_total, 1)},
         "detection": {k: dict(zip(("precision", "recall"), _prf(**v)), **v) for k, v in conf.items()},
         "stockout_recall_on_unannounced_shocks": round(shock_hits / shock_total, 3) if shock_total else None,
         "policies": agg,
@@ -168,12 +198,12 @@ def run_eval(n_scenarios: int = 200, start_seed: int = 1000, approval_threshold:
     return out
 
 
-def sweep(n: int = 40) -> list[dict]:
+def sweep(n: int = 40, dataset: str = "synthetic") -> list[dict]:
     """Governance trade-off: how much value runs unattended vs how much waits for a human."""
     out = []
     for thr in (10_000, 50_000, 200_000):
         for risk in (0.40, 0.70, 1.01):
-            r = run_eval(n, approval_threshold=thr, max_residual_risk=risk)
+            r = run_eval(n, approval_threshold=thr, max_residual_risk=risk, dataset=dataset)
             out.append({"cost_threshold_inr": thr, "max_residual_risk": risk,
                         "approval_rate": r["human_approval_rate_on_spend_actions"],
                         "auto_only_saving_vs_rop_inr": r["agent_auto_only_vs_baseline"]["mean_saving_inr"],
@@ -184,13 +214,17 @@ def sweep(n: int = 40) -> list[dict]:
 def main():
     ap = argparse.ArgumentParser(description="Evaluate SupplySense against hidden realized outcomes")
     ap.add_argument("--n", type=int, default=200)
-    ap.add_argument("--out", default="eval_results.json")
+    ap.add_argument("--dataset", choices=sorted(DATASETS), default="synthetic")
+    ap.add_argument("--out", default=None, help="default: eval/results/<dataset>.json")
     ap.add_argument("--sweep", action="store_true", help="approval-policy trade-off sweep")
     args = ap.parse_args()
-    res = run_eval(args.n)
+    res = run_eval(args.n, dataset=args.dataset)
     if args.sweep:
-        res["approval_sweep"] = sweep(min(args.n, 40))
-    with open(args.out, "w") as f:
+        res["approval_sweep"] = sweep(min(args.n, 40), dataset=args.dataset)
+    out = args.out or f"eval/results/{args.dataset}.json"
+    import os
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w") as f:
         json.dump(res, f, indent=2)
     print(json.dumps(res, indent=2))
 

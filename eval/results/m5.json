@@ -1,0 +1,197 @@
+{
+  "dataset": "m5",
+  "data_description": "REAL demand (M5 Walmart daily unit sales, stores CA_1-3, 312 items selling >= 2/day) + synthetic supply side (stock, POs, suppliers). Unit cost = 60% of M5 sell price, converted at an assumed 83 INR/USD so both datasets share one INR cost model.",
+  "scenarios": 200,
+  "seeds": [
+    1000,
+    1199
+  ],
+  "forecast_accuracy": {
+    "wape": 0.561,
+    "bias_pct": 1.4
+  },
+  "detection": {
+    "STOCKOUT_RISK": {
+      "precision": 0.849,
+      "recall": 0.899,
+      "tp": 2745,
+      "fp": 487,
+      "fn": 309
+    },
+    "LATE_PO": {
+      "precision": 0.817,
+      "recall": 0.778,
+      "tp": 788,
+      "fp": 176,
+      "fn": 225
+    },
+    "EXCESS_INVENTORY": {
+      "precision": 0.796,
+      "recall": 0.732,
+      "tp": 1326,
+      "fp": 339,
+      "fn": 485
+    }
+  },
+  "stockout_recall_on_unannounced_shocks": null,
+  "policies": {
+    "do_nothing": {
+      "total": 100296.0,
+      "spend": 0.0,
+      "lost_margin": 68703.0,
+      "holding": 31593.0,
+      "lost_units": 1641.0,
+      "fill_rate": 0.759
+    },
+    "baseline_rop": {
+      "total": 91746.0,
+      "spend": 15650.0,
+      "lost_margin": 43083.0,
+      "holding": 33013.0,
+      "lost_units": 990.0,
+      "fill_rate": 0.854
+    },
+    "baseline_rop_expedite": {
+      "total": 100946.0,
+      "spend": 30637.0,
+      "lost_margin": 37388.0,
+      "holding": 32921.0,
+      "lost_units": 848.0,
+      "fill_rate": 0.875
+    },
+    "agent_auto_only": {
+      "total": 75910.0,
+      "spend": 5595.0,
+      "lost_margin": 40484.0,
+      "holding": 29831.0,
+      "lost_units": 1027.0,
+      "fill_rate": 0.847
+    },
+    "agent_all": {
+      "total": 62796.0,
+      "spend": 9909.0,
+      "lost_margin": 23129.0,
+      "holding": 29758.0,
+      "lost_units": 620.0,
+      "fill_rate": 0.906
+    }
+  },
+  "agent_all_vs_baseline": {
+    "mean_saving_inr": 28950,
+    "ci95_inr": [
+      27117,
+      30799
+    ],
+    "saving_pct": 31.6,
+    "scenarios_agent_cheaper": 200
+  },
+  "agent_all_vs_strong_baseline": {
+    "mean_saving_inr": 38151,
+    "ci95_inr": [
+      35834,
+      40691
+    ],
+    "saving_pct": 37.8,
+    "scenarios_agent_cheaper": 200
+  },
+  "agent_auto_only_vs_baseline": {
+    "mean_saving_inr": 15836,
+    "ci95_inr": [
+      13457,
+      18065
+    ]
+  },
+  "human_approval_rate_on_spend_actions": 0.269,
+  "approval_sweep": [
+    {
+      "cost_threshold_inr": 10000,
+      "max_residual_risk": 0.4,
+      "approval_rate": 0.291,
+      "auto_only_saving_vs_rop_inr": 15482,
+      "auto_only_ci95": [
+        10744,
+        20171
+      ]
+    },
+    {
+      "cost_threshold_inr": 10000,
+      "max_residual_risk": 0.7,
+      "approval_rate": 0.191,
+      "auto_only_saving_vs_rop_inr": 18354,
+      "auto_only_ci95": [
+        13678,
+        22880
+      ]
+    },
+    {
+      "cost_threshold_inr": 10000,
+      "max_residual_risk": 1.01,
+      "approval_rate": 0.0,
+      "auto_only_saving_vs_rop_inr": 27560,
+      "auto_only_ci95": [
+        24463,
+        30662
+      ]
+    },
+    {
+      "cost_threshold_inr": 50000,
+      "max_residual_risk": 0.4,
+      "approval_rate": 0.291,
+      "auto_only_saving_vs_rop_inr": 15482,
+      "auto_only_ci95": [
+        10744,
+        20171
+      ]
+    },
+    {
+      "cost_threshold_inr": 50000,
+      "max_residual_risk": 0.7,
+      "approval_rate": 0.191,
+      "auto_only_saving_vs_rop_inr": 18354,
+      "auto_only_ci95": [
+        13678,
+        22880
+      ]
+    },
+    {
+      "cost_threshold_inr": 50000,
+      "max_residual_risk": 1.01,
+      "approval_rate": 0.0,
+      "auto_only_saving_vs_rop_inr": 27560,
+      "auto_only_ci95": [
+        24463,
+        30662
+      ]
+    },
+    {
+      "cost_threshold_inr": 200000,
+      "max_residual_risk": 0.4,
+      "approval_rate": 0.291,
+      "auto_only_saving_vs_rop_inr": 15482,
+      "auto_only_ci95": [
+        10744,
+        20171
+      ]
+    },
+    {
+      "cost_threshold_inr": 200000,
+      "max_residual_risk": 0.7,
+      "approval_rate": 0.191,
+      "auto_only_saving_vs_rop_inr": 18354,
+      "auto_only_ci95": [
+        13678,
+        22880
+      ]
+    },
+    {
+      "cost_threshold_inr": 200000,
+      "max_residual_risk": 1.01,
+      "approval_rate": 0.0,
+      "auto_only_saving_vs_rop_inr": 27560,
+      "auto_only_ci95": [
+        24463,
+        30662
+      ]
+    }
+  ]
+}

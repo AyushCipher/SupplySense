@@ -1,0 +1,138 @@
+{
+  "dataset": "m5",
+  "scenarios": 200,
+  "runs": [
+    {
+      "unit_cost_multiplier": 0.5,
+      "usd_to_inr_equivalent": 41.5,
+      "baseline_rop": {
+        "total": 53697.0,
+        "spend": 15650.0,
+        "lost_margin": 21541.0,
+        "holding": 16506.0,
+        "lost_units": 990.0,
+        "fill_rate": 0.854
+      },
+      "agent_all": {
+        "total": 32880.0,
+        "spend": 5152.0,
+        "lost_margin": 12959.0,
+        "holding": 14768.0,
+        "lost_units": 695.0,
+        "fill_rate": 0.895
+      },
+      "agent_auto_only": {
+        "total": 38664.0,
+        "spend": 2723.0,
+        "lost_margin": 21062.0,
+        "holding": 14879.0,
+        "lost_units": 1073.0,
+        "fill_rate": 0.84
+      },
+      "agent_all_vs_baseline": {
+        "mean_saving_inr": 20818,
+        "ci95_inr": [
+          19783,
+          21887
+        ],
+        "saving_pct": 38.8,
+        "scenarios_agent_cheaper": 200
+      },
+      "agent_auto_only_vs_baseline": {
+        "mean_saving_inr": 15033,
+        "ci95_inr": [
+          13750,
+          16217
+        ]
+      }
+    },
+    {
+      "unit_cost_multiplier": 1.0,
+      "usd_to_inr_equivalent": 83.0,
+      "baseline_rop": {
+        "total": 91746.0,
+        "spend": 15650.0,
+        "lost_margin": 43083.0,
+        "holding": 33013.0,
+        "lost_units": 990.0,
+        "fill_rate": 0.854
+      },
+      "agent_all": {
+        "total": 62796.0,
+        "spend": 9909.0,
+        "lost_margin": 23129.0,
+        "holding": 29758.0,
+        "lost_units": 620.0,
+        "fill_rate": 0.906
+      },
+      "agent_auto_only": {
+        "total": 75910.0,
+        "spend": 5595.0,
+        "lost_margin": 40484.0,
+        "holding": 29831.0,
+        "lost_units": 1027.0,
+        "fill_rate": 0.847
+      },
+      "agent_all_vs_baseline": {
+        "mean_saving_inr": 28950,
+        "ci95_inr": [
+          27117,
+          30799
+        ],
+        "saving_pct": 31.6,
+        "scenarios_agent_cheaper": 200
+      },
+      "agent_auto_only_vs_baseline": {
+        "mean_saving_inr": 15836,
+        "ci95_inr": [
+          13457,
+          18065
+        ]
+      }
+    },
+    {
+      "unit_cost_multiplier": 2.0,
+      "usd_to_inr_equivalent": 166.0,
+      "baseline_rop": {
+        "total": 167844.0,
+        "spend": 15650.0,
+        "lost_margin": 86167.0,
+        "holding": 66027.0,
+        "lost_units": 990.0,
+        "fill_rate": 0.854
+      },
+      "agent_all": {
+        "total": 120575.0,
+        "spend": 17814.0,
+        "lost_margin": 42886.0,
+        "holding": 59874.0,
+        "lost_units": 553.0,
+        "fill_rate": 0.916
+      },
+      "agent_auto_only": {
+        "total": 148649.0,
+        "spend": 10863.0,
+        "lost_margin": 78020.0,
+        "holding": 59765.0,
+        "lost_units": 980.0,
+        "fill_rate": 0.854
+      },
+      "agent_all_vs_baseline": {
+        "mean_saving_inr": 47270,
+        "ci95_inr": [
+          43699,
+          51113
+        ],
+        "saving_pct": 28.2,
+        "scenarios_agent_cheaper": 200
+      },
+      "agent_auto_only_vs_baseline": {
+        "mean_saving_inr": 19195,
+        "ci95_inr": [
+          14313,
+          23635
+        ]
+      }
+    }
+  ]
+}

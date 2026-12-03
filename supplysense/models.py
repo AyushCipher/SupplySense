@@ -81,6 +81,7 @@ class Scenario:
     sku_supplier: dict[str, str]
     pos: list[PurchaseOrder]
     costs: CostModel = field(default_factory=CostModel)
+    meta: dict = field(default_factory=dict)   # provenance, e.g. dataset and planning date
     # ---- hidden future: evaluation only ----
     realized_demand: dict[str, list[int]] = field(default_factory=dict, repr=False)
     realized_arrival: dict[str, int] = field(default_factory=dict, repr=False)

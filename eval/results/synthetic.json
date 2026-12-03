@@ -1,5 +1,15 @@
 {
+  "dataset": "synthetic",
+  "data_description": "synthetic demand and supply (data_gen.py)",
   "scenarios": 200,
+  "seeds": [
+    1000,
+    1199
+  ],
+  "forecast_accuracy": {
+    "wape": 0.248,
+    "bias_pct": -6.3
+  },
   "detection": {
     "STOCKOUT_RISK": {
       "precision": 0.969,

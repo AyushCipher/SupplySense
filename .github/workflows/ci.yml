@@ -9,4 +9,4 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
       - run: pytest -q
-      - run: python -m supplysense.evaluate --n 30 --out ci_eval.json
+      - run: python -m supplysense.evaluate --n 30 --out ci_eval.json  # smoke run only

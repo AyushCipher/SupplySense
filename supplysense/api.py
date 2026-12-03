@@ -131,7 +131,7 @@ def audit(limit: int = 200):
 
 @app.get("/api/eval")
 def eval_results():
-    f = ROOT.parent / "eval_results.json"
+    f = ROOT.parent / "eval" / "results" / "synthetic.json"
     if not f.exists():
-        raise HTTPException(404, "Run `python -m supplysense.evaluate` first")
+        raise HTTPException(404, "Run `python -m supplysense.evaluate --sweep` first")
     return json.loads(f.read_text())

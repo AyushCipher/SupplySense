@@ -1,0 +1,11 @@
+{
+  "as_of": "2026-12-01",
+  "plants": {"1000": "BLR", "2000": "CHN", "3000": "HYD"},
+  "fx_to_inr": {"INR": 1.0},
+  "horizon": 28,
+  "history_days": 56,
+  "default_lead_time_days": 14,
+  "default_expedite_days": 3,
+  "default_expedite_premium": 0.15,
+  "past_due_assume_days": 3
+}

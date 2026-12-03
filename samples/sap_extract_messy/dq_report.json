@@ -1,0 +1,308 @@
+{
+  "rows_in": {
+    "uom_conversions": 2,
+    "vendor_master": 4,
+    "material_master": 32,
+    "plant_stock": 60,
+    "po_lines": 28,
+    "demand_history": 1982
+  },
+  "rows_loaded": {
+    "uom_conversions": 2,
+    "vendor_master": 4,
+    "material_master": 28,
+    "plant_stock": 54,
+    "po_lines": 22,
+    "demand_history": 1476
+  },
+  "by_severity": {
+    "ERROR": 14,
+    "WARNING": 11,
+    "INFO": 8
+  },
+  "by_check": {
+    "leading_zeros": 1,
+    "default_used": 2,
+    "price_unit": 3,
+    "unknown_currency": 1,
+    "missing_field": 2,
+    "duplicate_key": 3,
+    "unknown_plant": 1,
+    "unit_converted": 2,
+    "negative_stock": 1,
+    "orphan_material": 9,
+    "po_past_due": 1,
+    "po_closed": 2,
+    "bad_date": 1,
+    "unit_mismatch": 1,
+    "vendor_conflict": 1,
+    "no_history": 1,
+    "short_history": 1
+  },
+  "issues": [
+    {
+      "check": "leading_zeros",
+      "severity": "INFO",
+      "file": "material_master.csv",
+      "row": null,
+      "key": "MATNR",
+      "message": "32 material numbers had leading zeros stripped"
+    },
+    {
+      "check": "default_used",
+      "severity": "WARNING",
+      "file": "material_master.csv",
+      "row": 9,
+      "key": "100103@2000",
+      "message": "PLIFZ blank; lead time 14 days assumed"
+    },
+    {
+      "check": "price_unit",
+      "severity": "INFO",
+      "file": "material_master.csv",
+      "row": 20,
+      "key": "100107@1000",
+      "message": "STPRS 118000 per 100 units -> 1180 per unit"
+    },
+    {
+      "check": "price_unit",
+      "severity": "INFO",
+      "file": "material_master.csv",
+      "row": 21,
+      "key": "100107@2000",
+      "message": "STPRS 118000 per 100 units -> 1180 per unit"
+    },
+    {
+      "check": "price_unit",
+      "severity": "INFO",
+      "file": "material_master.csv",
+      "row": 22,
+      "key": "100107@3000",
+      "message": "STPRS 118000 per 100 units -> 1180 per unit"
+    },
+    {
+      "check": "unknown_currency",
+      "severity": "ERROR",
+      "file": "material_master.csv",
+      "row": 28,
+      "key": "100109@3000",
+      "message": "currency USD has no FX rate; row dropped"
+    },
+    {
+      "check": "missing_field",
+      "severity": "ERROR",
+      "file": "material_master.csv",
+      "row": 31,
+      "key": "100110@3000",
+      "message": "STPRS is blank; row dropped"
+    },
+    {
+      "check": "duplicate_key",
+      "severity": "WARNING",
+      "file": "material_master.csv",
+      "row": 32,
+      "key": "100104@1000",
+      "message": "duplicate material x plant; first row kept"
+    },
+    {
+      "check": "unknown_plant",
+      "severity": "ERROR",
+      "file": "material_master.csv",
+      "row": 33,
+      "key": "100101@4000",
+      "message": "plant 4000 not in plant map; row dropped"
+    },
+    {
+      "check": "unit_converted",
+      "severity": "INFO",
+      "file": "plant_stock.csv",
+      "row": 7,
+      "key": "100102@1000/0002",
+      "message": "64 KAR -> 2560 EA"
+    },
+    {
+      "check": "negative_stock",
+      "severity": "WARNING",
+      "file": "plant_stock.csv",
+      "row": 27,
+      "key": "100105@2000/0002",
+      "message": "LABST -12 < 0; treated as 0"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "plant_stock.csv",
+      "row": 52,
+      "key": "100109@3000/0001",
+      "message": "no usable material-master record (missing, or dropped above); row dropped"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "plant_stock.csv",
+      "row": 53,
+      "key": "100109@3000/0002",
+      "message": "no usable material-master record (missing, or dropped above); row dropped"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "plant_stock.csv",
+      "row": 58,
+      "key": "100110@3000/0001",
+      "message": "no usable material-master record (missing, or dropped above); row dropped"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "plant_stock.csv",
+      "row": 59,
+      "key": "100110@3000/0002",
+      "message": "no usable material-master record (missing, or dropped above); row dropped"
+    },
+    {
+      "check": "duplicate_key",
+      "severity": "WARNING",
+      "file": "plant_stock.csv",
+      "row": 60,
+      "key": "100101@1000/0001",
+      "message": "duplicate material x plant x storage location; first row kept"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "plant_stock.csv",
+      "row": 61,
+      "key": "100999@1000/0001",
+      "message": "no usable material-master record (missing, or dropped above); row dropped"
+    },
+    {
+      "check": "missing_field",
+      "severity": "WARNING",
+      "file": "plant_stock.csv",
+      "row": null,
+      "key": "100101@3000",
+      "message": "no stock record; on-hand 0 assumed"
+    },
+    {
+      "check": "po_past_due",
+      "severity": "WARNING",
+      "file": "po_lines.csv",
+      "row": 19,
+      "key": "4500002001/00010",
+      "message": "due 2026-11-20, 11 days overdue, not received; assumed to arrive in 3 days"
+    },
+    {
+      "check": "po_closed",
+      "severity": "INFO",
+      "file": "po_lines.csv",
+      "row": 22,
+      "key": "4500002004/00010",
+      "message": "fully received (900 of 900); skipped"
+    },
+    {
+      "check": "po_closed",
+      "severity": "INFO",
+      "file": "po_lines.csv",
+      "row": 23,
+      "key": "4500002005/00010",
+      "message": "ELIKZ=X (delivery complete); skipped"
+    },
+    {
+      "check": "duplicate_key",
+      "severity": "WARNING",
+      "file": "po_lines.csv",
+      "row": 25,
+      "key": "4500002006/00010",
+      "message": "duplicate PO item; first row kept"
+    },
+    {
+      "check": "bad_date",
+      "severity": "ERROR",
+      "file": "po_lines.csv",
+      "row": 26,
+      "key": "4500002007/00010",
+      "message": "unrecognised date '31.02.2026'; row dropped"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "po_lines.csv",
+      "row": 27,
+      "key": "4500002008/00010",
+      "message": "material 100999 at 1000 has no usable material-master record; row dropped"
+    },
+    {
+      "check": "unit_mismatch",
+      "severity": "ERROR",
+      "file": "po_lines.csv",
+      "row": 28,
+      "key": "4500002009/00010",
+      "message": "quantity in PAK, base unit is EA, no MARM conversion; row dropped"
+    },
+    {
+      "check": "unit_converted",
+      "severity": "INFO",
+      "file": "po_lines.csv",
+      "row": 29,
+      "key": "4500002010/00010",
+      "message": "20 KAR -> 800 EA"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "demand_history.csv",
+      "row": 1702,
+      "key": "100109@3000",
+      "message": "70 history rows with no usable material-master record; dropped"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "demand_history.csv",
+      "row": 1912,
+      "key": "100110@3000",
+      "message": "70 history rows with no usable material-master record; dropped"
+    },
+    {
+      "check": "orphan_material",
+      "severity": "ERROR",
+      "file": "demand_history.csv",
+      "row": 1982,
+      "key": "100999@1000",
+      "message": "2 history rows with no usable material-master record; dropped"
+    },
+    {
+      "check": "default_used",
+      "severity": "WARNING",
+      "file": "vendor_master.csv",
+      "row": null,
+      "key": "100004",
+      "message": "no expedite terms; assumed 3 days at 15% premium"
+    },
+    {
+      "check": "vendor_conflict",
+      "severity": "WARNING",
+      "file": "material_master.csv",
+      "row": null,
+      "key": "100105",
+      "message": "fixed vendors {'100001': 2, '100003': 1}; 100001 used for planning"
+    },
+    {
+      "check": "no_history",
+      "severity": "WARNING",
+      "file": "demand_history.csv",
+      "row": null,
+      "key": "100101@3000",
+      "message": "no demand history in window; zero forecast"
+    },
+    {
+      "check": "short_history",
+      "severity": "WARNING",
+      "file": "demand_history.csv",
+      "row": null,
+      "key": "100106@2000",
+      "message": "history starts 2026-11-11, 20 of 56 days"
+    }
+  ]
+}

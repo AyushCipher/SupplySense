@@ -4,18 +4,22 @@ from __future__ import annotations
 import json
 import pathlib
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from .data_gen import generate
+from .erp import ErpConfig, import_extracts
+from .erp.config import DEFAULT_FILES
 from .pipeline import PlanRun
 from .planning import trajectory
 from .state import PlanState
 
 ROOT = pathlib.Path(__file__).parent
+SAMPLE_EXTRACT = ROOT.parent / "samples" / "sap_extract_messy"
 app = FastAPI(title="SupplySense", version="0.1.0")
 _runs: dict[str, PlanRun] = {}
+_imports: dict[str, dict] = {}
 
 
 def _run() -> PlanRun:
@@ -38,6 +42,43 @@ def index():
 def run(seed: int = 7):
     _runs["current"] = PlanRun(generate(seed)).run()
     return _runs["current"].summary() | {"seed": seed}
+
+
+def _load_import(res, label: str) -> dict:
+    report = res.report.to_dict()
+    _imports["current"] = {"source": label, "report": report}
+    if res.scenario is None:
+        raise HTTPException(422, {"message": "extract not usable", "report": report})
+    _runs["current"] = PlanRun(res.scenario).run()
+    return {"source": label, "data_quality": {k: report[k] for k in ("rows_in", "rows_loaded", "by_severity", "by_check")},
+            "plan": _runs["current"].summary()}
+
+
+@app.post("/api/import/sample")
+def import_sample():
+    """Load the bundled messy SAP sample extract (synthetic) and plan on it."""
+    cfg = ErpConfig.load(SAMPLE_EXTRACT / "onboarding.json")
+    return _load_import(import_extracts(SAMPLE_EXTRACT, cfg), "sample SAP extract (synthetic)")
+
+
+@app.post("/api/import")
+async def import_upload(as_of: str = Form(...), files: list[UploadFile] = File(...)):
+    """Upload SAP-style CSV extracts named like the defaults (material_master.csv, ...)."""
+    by_name = {v: k for k, v in DEFAULT_FILES.items()}
+    texts = {}
+    for f in files:
+        table = by_name.get(pathlib.Path(f.filename or "").name)
+        if table is None:
+            raise HTTPException(400, f"unexpected file {f.filename}; expected one of {sorted(by_name)}")
+        texts[table] = (await f.read()).decode("utf-8-sig")
+    return _load_import(import_extracts(texts, ErpConfig(as_of=as_of)), "uploaded extract")
+
+
+@app.get("/api/import/report")
+def import_report():
+    if "current" not in _imports:
+        raise HTTPException(404, "No extract imported yet")
+    return _imports["current"]
 
 
 @app.get("/api/state")

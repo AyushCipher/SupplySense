@@ -1,0 +1,187 @@
+{
+  "scenarios": 200,
+  "detection": {
+    "STOCKOUT_RISK": {
+      "precision": 0.969,
+      "recall": 0.949,
+      "tp": 3146,
+      "fp": 100,
+      "fn": 169
+    },
+    "LATE_PO": {
+      "precision": 0.821,
+      "recall": 0.809,
+      "tp": 765,
+      "fp": 167,
+      "fn": 181
+    },
+    "EXCESS_INVENTORY": {
+      "precision": 0.839,
+      "recall": 0.958,
+      "tp": 1107,
+      "fp": 212,
+      "fn": 49
+    }
+  },
+  "stockout_recall_on_unannounced_shocks": 0.784,
+  "policies": {
+    "do_nothing": {
+      "total": 3138202.0,
+      "spend": 0.0,
+      "lost_margin": 2264797.0,
+      "holding": 873405.0,
+      "lost_units": 5978.0,
+      "fill_rate": 0.767
+    },
+    "baseline_rop": {
+      "total": 2327087.0,
+      "spend": 11270.0,
+      "lost_margin": 1415360.0,
+      "holding": 900456.0,
+      "lost_units": 3780.0,
+      "fill_rate": 0.853
+    },
+    "baseline_rop_expedite": {
+      "total": 2594944.0,
+      "spend": 444615.0,
+      "lost_margin": 1253407.0,
+      "holding": 896922.0,
+      "lost_units": 3364.0,
+      "fill_rate": 0.869
+    },
+    "agent_auto_only": {
+      "total": 2165342.0,
+      "spend": 85730.0,
+      "lost_margin": 1243630.0,
+      "holding": 835982.0,
+      "lost_units": 2992.0,
+      "fill_rate": 0.884
+    },
+    "agent_all": {
+      "total": 1467524.0,
+      "spend": 174040.0,
+      "lost_margin": 464150.0,
+      "holding": 829335.0,
+      "lost_units": 1275.0,
+      "fill_rate": 0.951
+    }
+  },
+  "agent_all_vs_baseline": {
+    "mean_saving_inr": 859563,
+    "ci95_inr": [
+      802155,
+      920956
+    ],
+    "saving_pct": 36.9,
+    "scenarios_agent_cheaper": 200
+  },
+  "agent_all_vs_strong_baseline": {
+    "mean_saving_inr": 1127420,
+    "ci95_inr": [
+      1057080,
+      1198047
+    ],
+    "saving_pct": 43.4,
+    "scenarios_agent_cheaper": 200
+  },
+  "agent_auto_only_vs_baseline": {
+    "mean_saving_inr": 161745,
+    "ci95_inr": [
+      77515,
+      237632
+    ]
+  },
+  "human_approval_rate_on_spend_actions": 0.244,
+  "approval_sweep": [
+    {
+      "cost_threshold_inr": 10000,
+      "max_residual_risk": 0.4,
+      "approval_rate": 0.349,
+      "auto_only_saving_vs_rop_inr": -130395,
+      "auto_only_ci95": [
+        -331566,
+        79213
+      ]
+    },
+    {
+      "cost_threshold_inr": 10000,
+      "max_residual_risk": 0.7,
+      "approval_rate": 0.305,
+      "auto_only_saving_vs_rop_inr": -58489,
+      "auto_only_ci95": [
+        -275070,
+        162392
+      ]
+    },
+    {
+      "cost_threshold_inr": 10000,
+      "max_residual_risk": 1.01,
+      "approval_rate": 0.158,
+      "auto_only_saving_vs_rop_inr": 292388,
+      "auto_only_ci95": [
+        100469,
+        484690
+      ]
+    },
+    {
+      "cost_threshold_inr": 50000,
+      "max_residual_risk": 0.4,
+      "approval_rate": 0.253,
+      "auto_only_saving_vs_rop_inr": 176172,
+      "auto_only_ci95": [
+        -51021,
+        414814
+      ]
+    },
+    {
+      "cost_threshold_inr": 50000,
+      "max_residual_risk": 0.7,
+      "approval_rate": 0.201,
+      "auto_only_saving_vs_rop_inr": 266991,
+      "auto_only_ci95": [
+        34268,
+        504241
+      ]
+    },
+    {
+      "cost_threshold_inr": 50000,
+      "max_residual_risk": 1.01,
+      "approval_rate": 0.035,
+      "auto_only_saving_vs_rop_inr": 661738,
+      "auto_only_ci95": [
+        461472,
+        857405
+      ]
+    },
+    {
+      "cost_threshold_inr": 200000,
+      "max_residual_risk": 0.4,
+      "approval_rate": 0.231,
+      "auto_only_saving_vs_rop_inr": 373116,
+      "auto_only_ci95": [
+        163325,
+        586486
+      ]
+    },
+    {
+      "cost_threshold_inr": 200000,
+      "max_residual_risk": 0.7,
+      "approval_rate": 0.176,
+      "auto_only_saving_vs_rop_inr": 503203,
+      "auto_only_ci95": [
+        281851,
+        711374
+      ]
+    },
+    {
+      "cost_threshold_inr": 200000,
+      "max_residual_risk": 1.01,
+      "approval_rate": 0.003,
+      "auto_only_saving_vs_rop_inr": 940095,
+      "auto_only_ci95": [
+        783493,
+        1099599
+      ]
+    }
+  ]
+}

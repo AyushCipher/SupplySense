@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupplySense – exception desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EEF1F4; --panel: #FFFFFF; --ink: #16232F; --muted: #5B6B7A; --rule: #D5DCE3;
+    --stockout: #B42318; --late: #B54708; --excess: #2F6F9E; --ok: #1F7A5C;
+    --stockout-tint: rgba(180, 35, 24, .10);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10171E; --panel: #17212B; --ink: #E6ECF1; --muted: #93A3B2; --rule: #2A3642;
+      --stockout: #F97066; --late: #FDB022; --excess: #7CB4E0; --ok: #47CD89;
+      --stockout-tint: rgba(249, 112, 102, .14);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+         font-variant-numeric: tabular-nums; }
+  button, input { font: inherit; }
+  :focus-visible { outline: 2px solid var(--excess); outline-offset: 2px; }
+
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+           padding: 14px 24px; border-bottom: 1px solid var(--rule); background: var(--panel); }
+  header h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  .run { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+  .run input { width: 72px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 6px;
+               background: var(--bg); color: var(--ink); }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-left: auto; color: var(--muted); }
+  .stats b { color: var(--ink); font-weight: 600; }
+
+  main { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 0; min-height: calc(100vh - 60px); }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+  .queue { border-right: 1px solid var(--rule); background: var(--panel); overflow-y: auto; max-height: calc(100vh - 60px); }
+  @media (max-width: 860px) { .queue { max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); } }
+  .queue h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 20px 6px; }
+  .item { display: block; width: 100%; text-align: left; padding: 10px 20px 10px 17px; border: 0;
+          border-left: 3px solid transparent; background: none; color: inherit; cursor: pointer; }
+  .item:hover { background: var(--bg); }
+  .item[aria-current="true"] { background: var(--bg); }
+  .item .k { font-weight: 500; }
+  .item .m { color: var(--muted); font-size: 13px; }
+  .STOCKOUT_RISK { border-left-color: var(--stockout); }
+  .LATE_PO { border-left-color: var(--late); }
+  .EXCESS_INVENTORY { border-left-color: var(--excess); }
+
+  .detail { padding: 28px 36px; max-width: 980px; }
+  .kind { font-size: 13px; font-weight: 600; }
+  .kind.STOCKOUT_RISK { color: var(--stockout); } .kind.LATE_PO { color: var(--late); }
+  .kind.EXCESS_INVENTORY { color: var(--excess); }
+  .detail h2 { font-size: 26px; font-weight: 600; margin: 2px 0 10px; letter-spacing: -.01em; }
+  .explain { max-width: 70ch; margin: 0 0 20px; }
+
+  figure { margin: 0 0 22px; }
+  figcaption { color: var(--muted); font-size: 13px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--ink); vertical-align: middle; margin-right: 6px; }
+  .sw.dash { border-top: 2px dashed var(--muted); }
+  .sw.zone { height: 10px; border: 0; background: var(--stockout-tint); }
+  svg { width: 100%; height: auto; display: block; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
+          background: var(--rule); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin-bottom: 22px; }
+  .grid div { background: var(--panel); padding: 10px 14px; }
+  .grid span { display: block; color: var(--muted); font-size: 13px; }
+  .grid b { font-size: 18px; font-weight: 600; }
+  .pos { color: var(--ok); }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+  th { color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; }
+
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 26px; }
+  .btn { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--rule); background: var(--panel);
+         color: var(--ink); cursor: pointer; font-weight: 500; }
+  .btn.primary { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .status { color: var(--muted); }
+  pre.email { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--rule);
+              border-radius: 8px; padding: 14px; font: 14px/1.5 inherit; max-width: 70ch; }
+
+  details.audit { border-top: 1px solid var(--rule); padding-top: 14px; }
+  details.audit summary { cursor: pointer; font-weight: 500; }
+  .chain-ok { color: var(--ok); } .chain-bad { color: var(--stockout); }
+  .log { font-size: 13px; max-height: 260px; overflow: auto; }
+  .empty { color: var(--muted); padding: 40px 0; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--ink); color: var(--panel);
+           padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SupplySense</h1>
+  <form class="run" id="runForm">
+    <label for="seed">Scenario</label>
+    <input id="seed" type="number" value="7" min="0">
+    <button class="btn" type="submit">Run planning</button>
+  </form>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main>
+  <nav class="queue" id="queue" aria-label="Exceptions"></nav>
+  <section class="detail" id="detail" aria-live="polite">
+    <p class="empty">Pick an exception to see what the agents recommend.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const LABEL = { STOCKOUT_RISK: "Stockout risk", LATE_PO: "Late purchase order", EXCESS_INVENTORY: "Excess inventory" };
+const ACTION = {
+  EXPEDITE_PO: a => `Expedite ${a.po_id} to day ${a.new_day}`,
+  NEW_ORDER: a => `${a.expedited ? "Rush" : "Standard"} order of ${a.qty} units, arriving day ${a.arrival_day}`,
+  TRANSFER: a => `Move ${a.qty} units from ${a.from_key.split("@")[1]}, arriving day ${a.arrival_day}`,
+  DEFER_PO: a => `Push ${a.po_id} back to day ${a.new_day}`,
+  NO_ACTION: () => "No change, chase the supplier",
+};
+const STATUS = { PENDING_APPROVAL: "Waiting for your decision", AUTO_APPROVED: "Approved by policy",
+                 APPROVED: "Approved", EXECUTED: "Done", REJECTED: "Rejected" };
+const inr = n => (n < 0 ? "−₹" : "₹") + Math.abs(Math.round(n)).toLocaleString("en-IN");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let state = null, selected = null;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+  return r.json();
+}
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+async function load() {
+  state = await api("/api/state");
+  const s = state.summary;
+  document.getElementById("stats").innerHTML =
+    `<span><b>${s.exceptions}</b> exceptions</span><span><b>${s.pending_approval}</b> decisions waiting</span>` +
+    `<span><b>${s.auto_executed}</b> ran automatically</span><span><b>${inr(s.expected_net_benefit_inr)}</b> expected benefit</span>`;
+  renderQueue();
+  if (selected) show(selected);
+}
+
+function renderQueue() {
+  // Every pending step gets its own row; an exception is "handled" only when none of its steps wait.
+  const stepsByExc = {};
+  for (const p of state.proposals) (stepsByExc[p.exc_id] ||= []).push(p);
+  const groups = { "Needs your decision": [], "Handled": [], "Covered by another fix": [] };
+  for (const e of state.exceptions) {
+    const steps = stepsByExc[e.exc_id];
+    if (!steps) { if (state.linked[e.exc_id]) groups["Covered by another fix"].push([e, null]); continue; }
+    const pending = steps.filter(p => p.status === "PENDING_APPROVAL");
+    if (pending.length) pending.forEach(p => groups["Needs your decision"].push([e, p]));
+    else groups["Handled"].push([e, steps[0]]);
+  }
+  const q = document.getElementById("queue");
+  q.innerHTML = Object.entries(groups).filter(([, v]) => v.length).map(([title, items]) =>
+    `<h2>${title} (${items.length})</h2>` + items.map(([e, p]) => {
+      const [sku, wh] = e.key.split("@");
+      const n = p ? stepsByExc[e.exc_id].length : 0;
+      const step = p && n > 1 ? ` (step ${p.step} of ${n})` : "";
+      const meta = p ? `${LABEL[e.kind]}${step}, ${STATUS[p.status].toLowerCase()}` : `${LABEL[e.kind]}, see ${state.linked[e.exc_id]}`;
+      return `<button class="item ${e.kind}" data-p="${p ? p.prop_id : ""}" aria-current="${p && p.prop_id === selected}">
+                <div class="k">${sku} at ${wh}</div><div class="m">${esc(meta)}</div></button>`;
+    }).join("")).join("");
+  q.querySelectorAll(".item").forEach(b => b.addEventListener("click", () => { if (b.dataset.p) show(b.dataset.p); }));
+}
+
+function chart(proj) {
+  const W = 760, H = 220, pad = { l: 44, r: 12, t: 12, b: 28 };
+  const n = proj.with.length, max = Math.max(1, ...proj.with, ...proj.without);
+  const x = i => pad.l + (i / (n - 1)) * (W - pad.l - pad.r);
+  const y = v => H - pad.b - (v / max) * (H - pad.t - pad.b);
+  const line = arr => arr.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const zones = proj.without.map((v, i) => v <= 0.01 && i < n - 1
+    ? `<rect x="${x(i)}" y="${pad.t}" width="${x(i + 1) - x(i)}" height="${H - pad.t - pad.b}" fill="var(--stockout-tint)"/>` : "").join("");
+  const ticks = [0, Math.round(max / 2), Math.round(max)].map(v =>
+    `<text x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${v}</text>
+     <line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>`).join("");
+  const days = [0, 7, 14, 21, n - 1].filter(d => d < n).map(d =>
+    `<text x="${x(d)}" y="${H - 8}" text-anchor="${d === 0 ? "start" : d === n - 1 ? "end" : "middle"}" font-size="12" fill="var(--muted)">day ${d}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected inventory with and without the action">
+    ${zones}${ticks}${days}
+    <path d="${line(proj.without)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="${line(proj.with)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg>`;
+}
+
+async function show(pid) {
+  selected = pid;
+  document.querySelectorAll(".item").forEach(b => b.setAttribute("aria-current", b.dataset.p === pid));
+  const p = state.proposals.find(x => x.prop_id === pid);
+  const e = state.exceptions.find(x => x.exc_id === p.exc_id);
+  const proj = await api(`/api/proposals/${pid}/projection`);
+  const [sku, wh] = p.key.split("@");
+  const w = p.what_if;
+  const pending = p.status === "PENDING_APPROVAL";
+  const alts = p.alternatives.map(a =>
+    `<tr><td>${a.action.replace("_", " ").toLowerCase()}</td><td>${a.agent}</td>
+     <td class="num">${inr(a.action_cost)}</td><td class="num">${inr(a.net_benefit)}</td></tr>`).join("");
+  document.getElementById("detail").innerHTML = `
+    <div class="kind ${e.kind}">${LABEL[e.kind]}</div>
+    <h2>${sku} at ${wh}: ${esc(ACTION[p.action.type](p.action))}</h2>
+    ${state.proposals.filter(x => x.exc_id === p.exc_id).length > 1
+      ? `<p class="status">Step ${p.step} of a ${state.proposals.filter(x => x.exc_id === p.exc_id).length}-step plan for this exception</p>` : ""}
+    <p class="explain">${esc(p.explanation)}</p>
+    <figure>${chart(proj)}
+      <figcaption><span><i class="sw"></i>With this action</span><span><i class="sw dash"></i>Without it</span>
+      <span><i class="sw zone"></i>Out of stock without action</span><span>Projected stock in units, forecast demand</span></figcaption>
+    </figure>
+    <div class="grid">
+      <div><span>Action cost</span><b>${inr(w.action_cost)}</b></div>
+      <div><span>Expected loss without</span><b>${inr(w.exposure_before)}</b></div>
+      <div><span>Expected loss with</span><b>${inr(w.exposure_after)}</b></div>
+      <div><span>Net benefit</span><b class="pos">${inr(w.net_benefit)}</b></div>
+      <div><span>Stockout risk after</span><b>${Math.round(w.p_stockout_after * 100)}%</b></div>
+    </div>
+    <table><thead><tr><th>Option considered</th><th>Proposed by</th><th class="num">Cost</th><th class="num">Net benefit</th></tr></thead>
+      <tbody>${alts}</tbody></table>
+    <div class="actions">
+      ${pending ? `<button class="btn primary" id="ok">Approve and run</button><button class="btn" id="no">Reject</button>
+                   <span class="status">${esc(p.approval_reason)}</span>`
+                : `<span class="status">${STATUS[p.status]}: ${esc(p.approval_reason)}</span>`}
+    </div>
+    ${p.email_draft ? `<h3>Supplier email draft</h3><pre class="email">${esc(p.email_draft)}</pre>` : ""}
+    <details class="audit" id="audit"><summary>Audit trail</summary><div id="auditBody">Loading…</div></details>`;
+  if (pending) {
+    document.getElementById("ok").onclick = async () => {
+      await api(`/api/proposals/${pid}/approve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      toast("Approved and run"); load();
+    };
+    document.getElementById("no").onclick = async () => {
+      const reason = prompt("Why are you rejecting this?") || "";
+      await api(`/api/proposals/${pid}/reject`, { method: "POST", headers: { "Content-Type": "application/json" },
+                                                  body: JSON.stringify({ reason }) });
+      toast("Rejected"); load();
+    };
+  }
+  document.getElementById("audit").addEventListener("toggle", async ev => {
+    if (!ev.target.open) return;
+    const a = await api("/api/audit?limit=60");
+    document.getElementById("auditBody").innerHTML =
+      `<p class="${a.chain_ok ? "chain-ok" : "chain-bad"}">${a.chain_ok ? `Hash chain intact across ${a.total} entries`
+        : `Chain broken at entry ${a.first_bad_seq}`}</p>
+       <div class="log"><table><tbody>${a.entries.slice().reverse().map(x =>
+         `<tr><td>${x.seq}</td><td>${esc(x.actor)}</td><td>${esc(x.event)}</td><td>${esc(JSON.stringify(x.payload).slice(0, 90))}</td></tr>`).join("")}
+       </tbody></table></div>`;
+  });
+}
+
+document.getElementById("runForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  selected = null;
+  await api(`/api/run?seed=${document.getElementById("seed").value}`, { method: "POST" });
+  document.getElementById("detail").innerHTML = `<p class="empty">Pick an exception to see what the agents recommend.</p>`;
+  toast("Planning run complete"); load();
+});
+load();
+</script>
+</body>
+</html>

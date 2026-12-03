@@ -216,6 +216,13 @@ class Copilot:
                 text = f"I don't know that supplier. Known suppliers: {', '.join(res.get('suppliers', []))}."
             elif not res["affected_nodes"]:
                 text = f"{res['supplier_id']} has no open purchase orders, so a slip changes nothing."
+            elif all(r["p_stockout_after"] <= r["p_stockout_before"] and r["lost_units_after"] <= r["lost_units_before"]
+                     for r in res["affected_nodes"]):
+                tot = res["total_extra_expected_cost_inr"]
+                text = (f"A {res['extra_days']}-day slip from {res['supplier_id']} moves {res['affected_pos']} open POs "
+                        f"but does not raise stockout risk or lost units for any item. Expected cost "
+                        f"{'falls' if tot < 0 else 'rises'} by INR {abs(tot):,}"
+                        f"{' because the stock arrives later and costs less to carry' if tot < 0 else ''}.")
             else:
                 top = res["affected_nodes"][0]
                 text = (f"If {res['supplier_id']} slips {res['extra_days']} more days, {res['affected_pos']} open POs "

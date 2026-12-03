@@ -58,6 +58,8 @@ class QualityReport:
     def to_dict(self) -> dict:
         return {"rows_in": self.rows_in, "rows_loaded": self.rows_loaded,
                 "by_severity": self.by_severity(), "by_check": self.counts(),
+                "check_help": {c: CHECK_HELP.get(c, "") for c in self.counts()},
+                "check_severity": {i.check: i.severity for i in self.issues},
                 "issues": [asdict(i) for i in self.issues]}
 
     def to_markdown(self, max_examples: int = 5) -> str:

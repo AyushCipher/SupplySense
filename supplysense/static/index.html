@@ -325,10 +325,30 @@ document.getElementById("sapBtn").addEventListener("click", async () => {
   const r = await api("/api/import/sample", { method: "POST" });
   const s = r.data_quality.by_severity;
   toast(`SAP sample loaded: ${s.ERROR} errors, ${s.WARNING} warnings in data-quality report`);
-  document.getElementById("detail").innerHTML = `<p class="empty">Planning on the imported extract. Data-quality report:
-    <a href="/api/import/report" target="_blank" rel="noopener">JSON</a>.</p>`;
-  load();
+  await load();
+  showReport();
 });
+
+async function showReport() {
+  const { source, report } = await api("/api/import/report");
+  const sev = report.by_severity, order = { ERROR: 0, WARNING: 1, INFO: 2 };
+  const checks = Object.entries(report.by_check).sort((a, b) =>
+    order[report.check_severity[a[0]]] - order[report.check_severity[b[0]]] || b[1] - a[1]);
+  document.getElementById("detail").innerHTML = `
+    <div class="kind">Data-quality report</div>
+    <h2>${esc(source)}</h2>
+    <p class="explain">${sev.ERROR} errors (rows dropped), ${sev.WARNING} warnings (loaded with a stated fix or
+      assumption), ${sev.INFO} info. Pick an exception on the left to see the plan built on this data.</p>
+    <table><thead><tr><th>Extract</th><th class="num">Rows in</th><th class="num">Rows loaded</th></tr></thead><tbody>
+      ${Object.entries(report.rows_in).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="num">${n}</td><td class="num">${report.rows_loaded[k] ?? 0}</td></tr>`).join("")}
+    </tbody></table>
+    <table><thead><tr><th>Check</th><th>Severity</th><th class="num">Count</th><th>Meaning</th></tr></thead><tbody>
+      ${checks.map(([c, n]) => `<tr><td><code>${esc(c)}</code></td><td>${report.check_severity[c]}</td><td class="num">${n}</td><td>${esc(report.check_help[c] || "")}</td></tr>`).join("")}
+    </tbody></table>
+    <details class="audit"><summary>All ${report.issues.length} issues</summary><div class="log"><table><tbody>
+      ${report.issues.map(i => `<tr><td>${i.severity}</td><td>${esc(i.file)}${i.row ? ":" + i.row : ""}</td><td>${esc(i.key)}</td><td>${esc(i.message)}</td></tr>`).join("")}
+    </tbody></table></div></details>`;
+}
 
 const chat = document.getElementById("chat"), chatBtn = document.getElementById("chatBtn");
 function setChat(open) { chat.classList.toggle("open", open); chatBtn.setAttribute("aria-expanded", open);

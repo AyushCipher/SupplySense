@@ -103,7 +103,7 @@ async function load(days) {
   const m = await r.json();
   document.getElementById("out").innerHTML = ["registered", "guest"].map(k => {
     const g = m.groups[k];
-    return `<h2>${k === "registered" ? "Registered planners" : "Guest sandbox users"} (${g.users} accounts)</h2>${tiles(g)}
+    return `<h2>${k === "registered" ? "Registered planners" : "Guest sandbox users"} (${g.users} account${g.users === 1 ? "" : "s"})</h2>${tiles(g)}
       <h2>Weekly active ${k === "registered" ? "planners" : "guests"}</h2>${weekly(g, "wk-" + k)}
       ${g.per_planner ? `<h2>Per user</h2>${perPlanner(g)}` : ""}`;
   }).join("");

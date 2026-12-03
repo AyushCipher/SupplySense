@@ -1,0 +1,92 @@
+{
+  "dataset": "m5",
+  "data_description": "REAL demand (M5 Walmart daily unit sales, stores CA_1-3, 312 items selling >= 2/day) + synthetic supply side (stock, POs, suppliers). Unit cost = 60% of M5 sell price, converted at an assumed 83 INR/USD so both datasets share one INR cost model.",
+  "scenarios": 200,
+  "seeds": [
+    1000,
+    1199
+  ],
+  "reviews_weekly": [
+    0,
+    7,
+    14,
+    21
+  ],
+  "overdue_assume_days": 3,
+  "policies": {
+    "baseline_rop@single": {
+      "total": 91745.8,
+      "spend": 15650.0,
+      "lost_units": 990.3,
+      "fill_rate": 0.854,
+      "actions": 7.8
+    },
+    "baseline_rop@weekly": {
+      "total": 96868.2,
+      "spend": 30230.0,
+      "lost_units": 761.5,
+      "fill_rate": 0.887,
+      "actions": 15.1
+    },
+    "agent_auto_only@single": {
+      "total": 75909.9,
+      "spend": 5594.6,
+      "lost_units": 1027.0,
+      "fill_rate": 0.847,
+      "actions": 12.8
+    },
+    "agent_auto_only@weekly": {
+      "total": 72121.9,
+      "spend": 6685.3,
+      "lost_units": 930.6,
+      "fill_rate": 0.862,
+      "actions": 18.8
+    },
+    "agent_all@single": {
+      "total": 62795.7,
+      "spend": 9909.0,
+      "lost_units": 620.5,
+      "fill_rate": 0.906,
+      "actions": 17.5
+    },
+    "agent_all@weekly": {
+      "total": 58089.1,
+      "spend": 11052.4,
+      "lost_units": 490.8,
+      "fill_rate": 0.926,
+      "actions": 27.6
+    }
+  },
+  "weekly_vs_single": {
+    "baseline_rop": {
+      "mean_saving_weekly_vs_single": -5122,
+      "ci95": [
+        -6226,
+        -4021
+      ],
+      "saving_pct": -5.6,
+      "fill_rate_change_pts": 3.36,
+      "scenarios_weekly_cheaper": 37
+    },
+    "agent_auto_only": {
+      "mean_saving_weekly_vs_single": 3788,
+      "ci95": [
+        3106,
+        4505
+      ],
+      "saving_pct": 5.0,
+      "fill_rate_change_pts": 1.46,
+      "scenarios_weekly_cheaper": 188
+    },
+    "agent_all": {
+      "mean_saving_weekly_vs_single": 4707,
+      "ci95": [
+        4051,
+        5408
+      ],
+      "saving_pct": 7.5,
+      "fill_rate_change_pts": 1.94,
+      "scenarios_weekly_cheaper": 197
+    }
+  }
+}

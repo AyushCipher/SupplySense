@@ -1,0 +1,92 @@
+{
+  "dataset": "synthetic",
+  "data_description": "synthetic demand and supply (data_gen.py)",
+  "scenarios": 200,
+  "seeds": [
+    1000,
+    1199
+  ],
+  "reviews_weekly": [
+    0,
+    7,
+    14,
+    21
+  ],
+  "overdue_assume_days": 3,
+  "policies": {
+    "baseline_rop@single": {
+      "total": 2327086.9,
+      "spend": 11270.0,
+      "lost_units": 3779.9,
+      "fill_rate": 0.853,
+      "actions": 5.6
+    },
+    "baseline_rop@weekly": {
+      "total": 1963185.1,
+      "spend": 24380.0,
+      "lost_units": 2722.6,
+      "fill_rate": 0.894,
+      "actions": 12.2
+    },
+    "agent_auto_only@single": {
+      "total": 2165341.9,
+      "spend": 85729.8,
+      "lost_units": 2991.9,
+      "fill_rate": 0.884,
+      "actions": 16.1
+    },
+    "agent_auto_only@weekly": {
+      "total": 2036866.7,
+      "spend": 106110.6,
+      "lost_units": 2560.5,
+      "fill_rate": 0.9,
+      "actions": 25.2
+    },
+    "agent_all@single": {
+      "total": 1467524.2,
+      "spend": 174039.7,
+      "lost_units": 1274.7,
+      "fill_rate": 0.951,
+      "actions": 21.3
+    },
+    "agent_all@weekly": {
+      "total": 1313306.4,
+      "spend": 205307.9,
+      "lost_units": 788.6,
+      "fill_rate": 0.97,
+      "actions": 33.5
+    }
+  },
+  "weekly_vs_single": {
+    "baseline_rop": {
+      "mean_saving_weekly_vs_single": 363902,
+      "ci95": [
+        326899,
+        404123
+      ],
+      "saving_pct": 15.6,
+      "fill_rate_change_pts": 4.11,
+      "scenarios_weekly_cheaper": 198
+    },
+    "agent_auto_only": {
+      "mean_saving_weekly_vs_single": 128475,
+      "ci95": [
+        113038,
+        145269
+      ],
+      "saving_pct": 5.9,
+      "fill_rate_change_pts": 1.67,
+      "scenarios_weekly_cheaper": 199
+    },
+    "agent_all": {
+      "mean_saving_weekly_vs_single": 154218,
+      "ci95": [
+        137540,
+        172443
+      ],
+      "saving_pct": 10.5,
+      "fill_rate_change_pts": 1.87,
+      "scenarios_weekly_cheaper": 200
+    }
+  }
+}

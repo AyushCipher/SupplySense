@@ -117,6 +117,61 @@ class ToolRegistry:
                 out.append({"key": key, "surplus": int(surplus)})
         return sorted(out, key=lambda d: -d["surplus"])
 
+    def _p_stockout(self, state: PlanState, key: str) -> float:
+        n = self.scn.nodes[key]
+        return stockout_probability(type(n)(n.sku, n.wh, int(state.on_hand[key]), n.forecast, n.demand_sd,
+                                            n.unit_cost), state.arrivals(key), self.scn.horizon)
+
+    def risk_breakdown(self, token: str, key: str) -> dict:
+        """Why a node is (or is not) at risk: the inputs behind the stockout numbers,
+        before any action and under the current plan of record."""
+        self._authorize(token, "inventory:read", "risk_breakdown", {"key": key})
+        n = self.scn.nodes[key]
+        base = PlanState(self.scn)
+        b, p = node_cost(base, key), node_cost(self.state, key)
+        avg = mean(n.forecast)
+        return {"key": key, "on_hand": base.on_hand[key], "avg_daily_forecast": round(avg, 2),
+                "demand_sd": n.demand_sd, "days_of_cover": round(base.on_hand[key] / avg, 1) if avg else None,
+                "horizon_days": self.scn.horizon,
+                "open_pos": [{"po_id": po.po_id, "qty": po.qty, "supplier_id": po.supplier_id,
+                              "promised_day": po.promised_day, "revised_day": po.revised_day}
+                             for po in self.scn.pos_for(key)],
+                "before_actions": {"p_stockout": round(self._p_stockout(base, key), 3),
+                                   "first_short_day": b["first_short_day"],
+                                   "expected_lost_units": round(b["lost_units"], 1)},
+                "with_current_plan": {"p_stockout": round(self._p_stockout(self.state, key), 3),
+                                      "first_short_day": p["first_short_day"],
+                                      "expected_lost_units": round(p["lost_units"], 1)}}
+
+    def supplier_slip(self, token: str, supplier_id: str, extra_days: int) -> dict:
+        """What-if: every open PO from this supplier arrives `extra_days` later than
+        currently planned. Nothing is committed."""
+        self._authorize(token, "plan:simulate", "supplier_slip",
+                        {"supplier_id": supplier_id, "extra_days": extra_days})
+        if supplier_id not in self.scn.suppliers:
+            return {"error": f"unknown supplier {supplier_id}", "suppliers": sorted(self.scn.suppliers)}
+        trial = self.state.clone()
+        keys = []
+        for po in self.scn.pos:
+            if po.supplier_id == supplier_id:
+                trial.po_day[po.po_id] = self.state.po_day[po.po_id] + int(extra_days)
+                if po.key not in keys:
+                    keys.append(po.key)
+        rows, total = [], 0.0
+        for k in keys:
+            b, a = node_cost(self.state, k), node_cost(trial, k)
+            delta = (a["lost_margin"] + a["holding"]) - (b["lost_margin"] + b["holding"])
+            total += delta
+            rows.append({"key": k, "p_stockout_before": round(self._p_stockout(self.state, k), 3),
+                         "p_stockout_after": round(self._p_stockout(trial, k), 3),
+                         "lost_units_before": round(b["lost_units"], 1),
+                         "lost_units_after": round(a["lost_units"], 1),
+                         "extra_expected_cost_inr": round(delta)})
+        rows.sort(key=lambda r: -r["extra_expected_cost_inr"])
+        return {"supplier_id": supplier_id, "extra_days": int(extra_days), "affected_pos": sum(
+            po.supplier_id == supplier_id for po in self.scn.pos), "affected_nodes": rows,
+            "total_extra_expected_cost_inr": round(total)}
+
     # ---------------------------------------------------------------- what-if
     def what_if(self, token: str, action: dict) -> dict:
         self._authorize(token, "plan:simulate", "what_if", {"action": action})

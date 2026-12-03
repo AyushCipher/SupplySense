@@ -109,8 +109,11 @@ def _numbers(text: str) -> list[float]:
 
 
 def ungrounded_numbers(text: str, facts: dict) -> list[float]:
-    allowed = _allowed_numbers(facts)
-    return [v for v in _numbers(text) if v not in allowed]
+    """Numbers in `text` that do not appear in `facts`. Compared by absolute value:
+    sign is usually carried by words ("saves INR 986" for a delta of -986), and the
+    regex also reads hyphens in identifiers like SKU-06 as minus signs."""
+    allowed = {abs(v) for v in _allowed_numbers(facts)}
+    return [v for v in _numbers(text) if abs(v) not in allowed]
 
 
 def numbers_grounded(text: str, facts: dict) -> bool:
@@ -280,3 +283,49 @@ def draft_supplier_email(po: dict, sku: str, wh: str, ask: str,
         subj, body = chk["text"].split("\n", 1)
         return f"Subject: {subj}\n\n{body}", "llm"
     return supplier_email(po, sku, wh, ask), "template"
+
+
+def gemini_chat(contents: list[dict], tools: list[dict], system: str, model: Optional[str] = None,
+                temperature: float = 0.0, timeout: int = 60, retries: int = 3) -> dict:
+    """One function-calling turn. Returns the model's content (to append verbatim,
+    which preserves thought signatures), its function calls and text, usage, latency."""
+    key = os.environ.get("GEMINI_API_KEY")
+    model = model or os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    out = {"model": model, "content": None, "calls": [], "text": None, "latency_s": None,
+           "prompt_tokens": None, "output_tokens": None, "thought_tokens": None, "error": None}
+    if not key:
+        out["error"] = "no GEMINI_API_KEY"
+        return out
+    body = json.dumps({"contents": contents, "tools": [{"functionDeclarations": tools}],
+                       "systemInstruction": {"parts": [{"text": system}]},
+                       "generationConfig": {"temperature": temperature}}).encode()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    for attempt in range(1, retries + 1):
+        req = urllib.request.Request(url, body, {"Content-Type": "application/json", "x-goog-api-key": key})
+        t0 = time.perf_counter()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = json.loads(r.read())
+            out["latency_s"] = round(time.perf_counter() - t0, 3)
+            u = data.get("usageMetadata", {})
+            out.update(prompt_tokens=u.get("promptTokenCount"), output_tokens=u.get("candidatesTokenCount"),
+                       thought_tokens=u.get("thoughtsTokenCount"))
+            content = data["candidates"][0].get("content", {"role": "model", "parts": []})
+            content.setdefault("role", "model")
+            parts = content.get("parts", [])
+            out["content"] = content
+            out["calls"] = [p["functionCall"] for p in parts if "functionCall" in p]
+            out["text"] = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip() or None
+            out["error"] = None
+            return out
+        except urllib.error.HTTPError as e:
+            out["error"] = f"HTTP {e.code}: {e.read()[:300].decode(errors='replace')}"
+            if e.code not in (429, 500, 503) or attempt == retries:
+                return out
+            time.sleep(min(60, 5 * 2 ** attempt))
+        except Exception as e:
+            out["error"] = f"{type(e).__name__}: {e}"[:300]
+            if attempt == retries:
+                return out
+            time.sleep(3 * attempt)
+    return out

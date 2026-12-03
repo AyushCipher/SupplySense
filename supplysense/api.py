@@ -8,12 +8,16 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from .copilot import Copilot
 from .data_gen import generate
 from .erp import ErpConfig, import_extracts
 from .erp.config import DEFAULT_FILES
 from .pipeline import PlanRun
 from .planning import trajectory
+from .settings import load_env
 from .state import PlanState
+
+load_env()
 
 ROOT = pathlib.Path(__file__).parent
 SAMPLE_EXTRACT = ROOT.parent / "samples" / "sap_extract_messy"
@@ -26,6 +30,10 @@ def _run() -> PlanRun:
     if "current" not in _runs:
         _runs["current"] = PlanRun(generate(7)).run()
     return _runs["current"]
+
+
+class Question(BaseModel):
+    question: str
 
 
 class Decision(BaseModel):
@@ -135,3 +143,11 @@ def eval_results():
     if not f.exists():
         raise HTTPException(404, "Run `python -m supplysense.evaluate --sweep` first")
     return json.loads(f.read_text())
+
+
+@app.post("/api/chat")
+def chat(q: Question):
+    """Planner copilot: answers from read-only tool calls; numbers are grounding-checked."""
+    if not q.question.strip() or len(q.question) > 500:
+        raise HTTPException(400, "question must be 1-500 characters")
+    return Copilot(_run()).ask(q.question.strip())

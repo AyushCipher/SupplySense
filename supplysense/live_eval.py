@@ -29,6 +29,7 @@ from . import llm as L
 from .data_gen import generate
 from .detect import EXCESS, LATE_PO, STOCKOUT
 from .pipeline import PlanRun
+from .settings import load_env as _load_env
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "eval" / "results" / "live"
 RAW = OUT / "raw"
@@ -40,15 +41,6 @@ PRICING = {
     "gemini-3.5-flash-lite": {"input": 0.30, "output": 2.50},
 }
 PRICING_SOURCE = "https://aistudio.google.com/docs/pricing (redirect from ai.google.dev/gemini-api/docs/pricing), read 2026-12-04"
-
-
-def _load_env() -> None:
-    env = pathlib.Path(__file__).resolve().parents[1] / ".env"
-    if env.exists():
-        for line in env.read_text().splitlines():
-            if "=" in line and not line.lstrip().startswith("#"):
-                k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip())
 
 
 # ---------------------------------------------------------------- item selection

@@ -96,6 +96,23 @@
            padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; }
   .toast.show { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+  .chat { position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 100vw); background: var(--panel);
+          border-left: 1px solid var(--rule); display: flex; flex-direction: column; transform: translateX(100%);
+          transition: transform .2s; z-index: 5; box-shadow: -8px 0 24px rgba(0,0,0,.08); }
+  .chat.open { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .chat { transition: none; } }
+  .chat header { padding: 12px 16px; }
+  .chat .msgs { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 92%; padding: 8px 12px; border-radius: 10px; white-space: pre-wrap; }
+  .msg.me { align-self: flex-end; background: var(--bg); }
+  .msg.bot { align-self: flex-start; border: 1px solid var(--rule); }
+  .msg .src { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .msg.refused { border-color: var(--late); }
+  .chat form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--rule); }
+  .chat input { flex: 1; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 8px; }
+  .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: none; color: var(--ink); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -105,7 +122,9 @@
     <label for="seed">Scenario</label>
     <input id="seed" type="number" value="7" min="0">
     <button class="btn" type="submit">Run planning</button>
+    <button class="btn" type="button" id="sapBtn" title="Import the bundled messy SAP extract (synthetic)">Load SAP sample</button>
   </form>
+  <button class="btn" type="button" id="chatBtn" aria-controls="chat" aria-expanded="false">Ask the copilot</button>
   <div class="stats" id="stats"></div>
 </header>
 
@@ -116,6 +135,15 @@
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<aside class="chat" id="chat" aria-label="Planner copilot">
+  <header><h1 style="font-size:16px">Planner copilot</h1>
+    <span class="status" style="font-size:13px">Read-only. Every number is checked against tool results.</span>
+    <button class="btn" type="button" id="chatClose" style="margin-left:auto">Close</button></header>
+  <div class="msgs" id="msgs"></div>
+  <div class="chips" id="chips"></div>
+  <form id="chatForm"><input id="chatQ" maxlength="500" placeholder="Why is SKU-06 at risk in CHN?" aria-label="Question">
+    <button class="btn primary" type="submit">Ask</button></form>
+</aside>
 
 <script>
 const LABEL = { STOCKOUT_RISK: "Stockout risk", LATE_PO: "Late purchase order", EXCESS_INVENTORY: "Excess inventory" };
@@ -265,6 +293,48 @@ document.getElementById("runForm").addEventListener("submit", async ev => {
   await api(`/api/run?seed=${document.getElementById("seed").value}`, { method: "POST" });
   document.getElementById("detail").innerHTML = `<p class="empty">Pick an exception to see what the agents recommend.</p>`;
   toast("Planning run complete"); load();
+});
+document.getElementById("sapBtn").addEventListener("click", async () => {
+  selected = null;
+  const r = await api("/api/import/sample", { method: "POST" });
+  const s = r.data_quality.by_severity;
+  toast(`SAP sample loaded: ${s.ERROR} errors, ${s.WARNING} warnings in data-quality report`);
+  document.getElementById("detail").innerHTML = `<p class="empty">Planning on the imported extract. Data-quality report:
+    <a href="/api/import/report" target="_blank" rel="noopener">JSON</a>.</p>`;
+  load();
+});
+
+const chat = document.getElementById("chat"), chatBtn = document.getElementById("chatBtn");
+function setChat(open) { chat.classList.toggle("open", open); chatBtn.setAttribute("aria-expanded", open);
+  if (open) { document.getElementById("chatQ").focus(); renderChips(); } }
+chatBtn.onclick = () => setChat(!chat.classList.contains("open"));
+document.getElementById("chatClose").onclick = () => setChat(false);
+function renderChips() {
+  if (!state) return;
+  const risk = state.exceptions.find(e => e.kind === "STOCKOUT_RISK");
+  const qs = [];
+  if (risk) { const [sku, wh] = risk.key.split("@"); qs.push(`Why is ${sku} at risk in ${wh}?`); }
+  qs.push("What if supplier SUP-2 slips 5 more days?", "What is waiting for approval?");
+  document.getElementById("chips").innerHTML = qs.map(q => `<button class="chip" type="button">${esc(q)}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
+}
+function addMsg(cls, html) { const m = document.createElement("div"); m.className = "msg " + cls; m.innerHTML = html;
+  const box = document.getElementById("msgs"); box.appendChild(m); box.scrollTop = box.scrollHeight; return m; }
+async function ask(q) {
+  addMsg("me", esc(q));
+  const pending = addMsg("bot", "Checking the tools…");
+  try {
+    const r = await api("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+                                       body: JSON.stringify({ question: q }) });
+    const src = { llm: "LLM answer, numbers verified", rules: "Rule-based answer (no LLM key)",
+                  refused: "Draft refused: a number was not in the tool results", error: "Error" }[r.source];
+    const tools = r.tool_calls.map(t => t.name).join(", ") || "none";
+    pending.className = "msg bot" + (r.source === "refused" ? " refused" : "");
+    pending.innerHTML = `${esc(r.answer)}<span class="src">${src} · tools: ${esc(tools)}</span>`;
+  } catch (e) { pending.textContent = "Sorry, that failed: " + e.message; }
+}
+document.getElementById("chatForm").addEventListener("submit", ev => {
+  ev.preventDefault(); const i = document.getElementById("chatQ"); if (i.value.trim()) { ask(i.value.trim()); i.value = ""; }
 });
 load();
 </script>

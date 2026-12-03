@@ -155,3 +155,11 @@ def test_feedback_survey_and_admin_export():
     csv_text = authed_client(app=app, username="boss", role="admin").get("/api/feedback/export").text
     assert "clear" in csv_text and "bogus" not in csv_text
     assert c.get("/api/adoption").json()["groups"]["registered"]["feedback_items"] == 2
+
+
+def test_approval_threshold_is_configurable_for_rollback(monkeypatch):
+    monkeypatch.setenv("APPROVAL_COST_THRESHOLD", "0")
+    c = authed_client()
+    props = c.get("/api/state").json()["proposals"]
+    spend = [p for p in props if p["action"]["type"] != "NO_ACTION" and p["what_if"]["action_cost"] > 0]
+    assert spend and all(p["needs_approval"] for p in spend)

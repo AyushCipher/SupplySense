@@ -24,3 +24,7 @@ services:
         value: "0"
       - key: CHAT_LIMIT_PER_HOUR
         value: "20"
+      - key: APPROVAL_COST_THRESHOLD
+        value: "50000"
+      - key: APPROVAL_MAX_RISK
+        value: "0.40"

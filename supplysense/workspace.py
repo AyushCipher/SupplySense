@@ -13,6 +13,7 @@ import time
 
 from .data_gen import generate
 from .erp import ErpConfig, import_extracts
+from .governance import ApprovalPolicy
 from .pipeline import PlanRun
 
 DECISIONS = ("approve", "reject")
@@ -36,7 +37,9 @@ class Workspaces:
             scn = res.scenario
         else:
             raise ValueError(f"unknown source {source}")
-        return PlanRun(scn, use_llm=self.use_llm).run()
+        policy = ApprovalPolicy(float(os.environ.get("APPROVAL_COST_THRESHOLD", "50000")),
+                                float(os.environ.get("APPROVAL_MAX_RISK", "0.40")))
+        return PlanRun(scn, use_llm=self.use_llm, policy=policy).run()
 
     def _attach(self, user: str, run: PlanRun) -> None:
         run.audit.sink = lambda e: self.store.add_audit(user, e)

@@ -111,6 +111,15 @@
   .msg.refused { border-color: var(--late); }
   .chat form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--rule); }
   .chat input { flex: 1; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .who { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+  .who a, .who button.link { color: var(--ink); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+  dialog { border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); color: var(--ink); width: min(520px, 94vw); padding: 22px; }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  dialog textarea, dialog input, dialog select { width: 100%; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; }
+  .stars { display: flex; gap: 6px; }
+  .stars button { width: 40px; height: 36px; border-radius: 8px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .stars button[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 8px; }
   .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: none; color: var(--ink); cursor: pointer; }
 </style>
@@ -125,6 +134,8 @@
     <button class="btn" type="button" id="sapBtn" title="Import the bundled messy SAP extract (synthetic)">Load SAP sample</button>
   </form>
   <button class="btn" type="button" id="chatBtn" aria-controls="chat" aria-expanded="false">Ask the copilot</button>
+  <button class="btn" type="button" id="fbBtn">Give feedback</button>
+  <div class="who"><span id="who"></span><a href="/adoption">Adoption</a><button class="link" id="logout" type="button">Sign out</button></div>
   <div class="stats" id="stats"></div>
 </header>
 
@@ -135,6 +146,19 @@
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="fb" aria-labelledby="fbTitle">
+  <form method="dialog" id="fbForm">
+    <h2 id="fbTitle" style="font-size:18px;margin:0 0 4px">Feedback</h2>
+    <p class="status" style="margin:0">Short and anonymous apart from your username. Thank you.</p>
+    <label>Overall, how useful is this? (1-5)</label>
+    <div class="stars" id="stars"></div>
+    <label for="fbText">Anything confusing, wrong or missing?</label>
+    <textarea id="fbText" rows="3" maxlength="2000"></textarea>
+    <details style="margin-top:12px" id="surveyBox"><summary>Answer the 5-question pilot survey (1 minute)</summary><div id="survey"></div></details>
+    <div class="actions" style="margin:16px 0 0"><button class="btn primary" type="submit" value="send" id="fbSend">Send</button>
+      <button class="btn" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
 <aside class="chat" id="chat" aria-label="Planner copilot">
   <header><h1 style="font-size:16px">Planner copilot</h1>
     <span class="status" style="font-size:13px">Read-only. Every number is checked against tool results.</span>
@@ -162,9 +186,11 @@ let state = null, selected = null;
 
 async function api(path, opts) {
   const r = await fetch(path, opts);
-  if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+  if (r.status === 401) { location.href = "/login"; throw new Error("signed out"); }
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(typeof j.detail === "string" ? j.detail : r.statusText); }
   return r.json();
 }
+const postJSON = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.classList.add("show");
@@ -335,6 +361,31 @@ async function ask(q) {
 }
 document.getElementById("chatForm").addEventListener("submit", ev => {
   ev.preventDefault(); const i = document.getElementById("chatQ"); if (i.value.trim()) { ask(i.value.trim()); i.value = ""; }
+});
+api("/api/me").then(m => document.getElementById("who").textContent = `${m.username}${m.role === "guest" ? " (guest sandbox)" : ""}`);
+document.getElementById("logout").onclick = async () => { await postJSON("/api/logout"); location.href = "/login"; };
+
+let rating = null;
+const fb = document.getElementById("fb");
+document.getElementById("stars").innerHTML = [1,2,3,4,5].map(n => `<button type="button" aria-pressed="false" data-n="${n}" aria-label="${n} of 5">${n}</button>`).join("");
+document.querySelectorAll("#stars button").forEach(b => b.onclick = () => { rating = +b.dataset.n;
+  document.querySelectorAll("#stars button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+fetch("/api/config").then(r => r.json()).then(c => {
+  document.getElementById("survey").innerHTML = Object.entries(c.survey).map(([k, q]) =>
+    `<label for="sv-${k}">${esc(q)}</label><input id="sv-${k}" data-k="${k}" maxlength="1000">`).join("");
+});
+document.getElementById("fbBtn").onclick = () => fb.showModal();
+document.getElementById("fbForm").addEventListener("submit", async ev => {
+  if (ev.submitter && ev.submitter.value !== "send") return;
+  ev.preventDefault();
+  const text = document.getElementById("fbText").value.trim();
+  const answers = {}; document.querySelectorAll("#survey input").forEach(i => { if (i.value.trim()) answers[i.dataset.k] = i.value.trim(); });
+  try {
+    if (rating || text) await postJSON("/api/feedback", { rating, text, page: selected ? "proposal" : "desk" });
+    if (Object.keys(answers).length) await postJSON("/api/survey", { answers });
+    if (!rating && !text && !Object.keys(answers).length) { toast("Add a rating, a comment or a survey answer"); return; }
+    fb.close(); toast("Thanks, feedback saved");
+  } catch (e) { toast(e.message); }
 });
 load();
 </script>

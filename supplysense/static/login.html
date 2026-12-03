@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupplySense – sign in</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#EEF1F4; --panel:#fff; --ink:#16232F; --muted:#5B6B7A; --rule:#D5DCE3; --ok:#1F7A5C; --bad:#B42318; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10171E; --panel:#17212B; --ink:#E6ECF1; --muted:#93A3B2; --rule:#2A3642; --ok:#47CD89; --bad:#F97066; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--ink);
+         font:15px/1.5 "IBM Plex Sans", system-ui, sans-serif; padding: 20px; }
+  main { width:min(420px,100%); background:var(--panel); border:1px solid var(--rule); border-radius:12px; padding:28px; }
+  h1 { font-size:22px; margin:0 0 4px; } p { color:var(--muted); margin:0 0 18px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; }
+  input { width:100%; padding:9px 10px; border:1px solid var(--rule); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+  .row { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  button { padding:9px 16px; border-radius:8px; border:1px solid var(--rule); background:var(--panel); color:var(--ink); font:inherit; font-weight:500; cursor:pointer; }
+  button.primary { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .err { color:var(--bad); min-height:1.5em; margin-top:12px; }
+  .hidden { display:none; }
+  .note { font-size:13px; margin-top:20px; border-top:1px solid var(--rule); padding-top:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SupplySense</h1>
+  <p>Exception desk for supply chain planners. Demo data is synthetic.</p>
+  <form id="f">
+    <label for="u">Username</label><input id="u" autocomplete="username" required>
+    <label for="p">Password (8+ characters)</label><input id="p" type="password" autocomplete="current-password" required minlength="8">
+    <div id="inviteRow" class="hidden"><label for="c">Invite code (only to create an account)</label><input id="c"></div>
+    <div class="row">
+      <button class="primary" type="submit" id="loginBtn">Sign in</button>
+      <button type="button" id="regBtn" class="hidden">Create account</button>
+      <button type="button" id="guestBtn" class="hidden">Try as guest</button>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+  <div class="note">Guests get their own sandbox workspace. Nothing you do affects anyone else.</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(typeof j.detail === "string" ? j.detail : "Check the form and try again"); }
+  location.href = "/";
+}
+fetch("/api/config").then(r => r.json()).then(c => {
+  if (c.registration_open) { $("regBtn").classList.remove("hidden"); $("inviteRow").classList.remove("hidden"); }
+  if (c.guest_access) $("guestBtn").classList.remove("hidden");
+});
+$("f").addEventListener("submit", e => { e.preventDefault();
+  post("/api/login", { username: $("u").value, password: $("p").value }).catch(x => $("err").textContent = x.message); });
+$("regBtn").onclick = () => post("/api/register", { username: $("u").value, password: $("p").value, invite_code: $("c").value })
+  .catch(x => $("err").textContent = x.message);
+$("guestBtn").onclick = () => post("/api/guest").catch(x => $("err").textContent = x.message);
+</script>
+</body>
+</html>

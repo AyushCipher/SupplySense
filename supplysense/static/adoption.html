@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupplySense – adoption</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#EEF1F4; --panel:#fff; --ink:#16232F; --muted:#5B6B7A; --rule:#D5DCE3; --bar:#2F6F9E; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10171E; --panel:#17212B; --ink:#E6ECF1; --muted:#93A3B2; --rule:#2A3642; --bar:#7CB4E0; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "IBM Plex Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  header { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; padding:14px 24px; background:var(--panel); border-bottom:1px solid var(--rule); }
+  header h1 { font-size:18px; margin:0; } header a { color:var(--ink); }
+  .seg { display:flex; gap:4px; margin-left:auto; }
+  .seg button { padding:5px 12px; border:1px solid var(--rule); border-radius:6px; background:var(--panel); color:var(--ink); font:inherit; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--ink); color:var(--panel); }
+  main { padding:24px; max-width:1100px; }
+  h2 { font-size:16px; margin:26px 0 10px; }
+  .note { color:var(--muted); max-width:75ch; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1px; background:var(--rule); border:1px solid var(--rule); border-radius:8px; overflow:hidden; }
+  .tiles div { background:var(--panel); padding:12px 14px; }
+  .tiles span { display:block; color:var(--muted); font-size:13px; }
+  .tiles b { font-size:24px; font-weight:600; }
+  table { border-collapse:collapse; width:100%; background:var(--panel); border:1px solid var(--rule); border-radius:8px; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--rule); } th { color:var(--muted); font-weight:500; }
+  td.n, th.n { text-align:right; }
+  .chart { background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:12px; position:relative; }
+  .tip { position:absolute; pointer-events:none; background:var(--ink); color:var(--panel); padding:4px 8px; border-radius:6px; font-size:13px; opacity:0; }
+  .empty { color:var(--muted); padding:18px 0; }
+  details summary { cursor:pointer; color:var(--muted); margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Adoption</h1><a href="/">Back to exception desk</a>
+  <div class="seg" role="group" aria-label="Time window">
+    <button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="" aria-pressed="true">All time</button>
+  </div>
+</header>
+<main>
+  <p class="note">Computed live from logged events (planning runs, imports, approvals, rejections, copilot questions).
+     Nothing here is seeded or simulated; a new deployment shows zeros. Guests are counted separately.</p>
+  <div id="out"></div>
+</main>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const fmt = (v, suf = "") => v === null || v === undefined ? "–" : (typeof v === "number" && v <= 1 && suf === "%" ? Math.round(v * 100) + "%" : v + suf);
+
+function tiles(g) {
+  const t = [["Active users", g.active_users], ["Planning runs", g.planning_runs], ["Exceptions handled", g.exceptions_handled],
+             ["Actions run automatically", g.actions_auto_executed], ["Actions escalated", g.actions_escalated],
+             ["Share automatic", fmt(g.auto_share, "%")], ["Decisions on escalations", g.decisions],
+             ["Approved / rejected", `${g.approvals} / ${g.rejections}`],
+             ["Median time to approve", g.median_minutes_to_approve === null ? "–" : g.median_minutes_to_approve + " min"],
+             ["Copilot questions", g.copilot_questions], ["Copilot answers grounded", fmt(g.copilot_grounded_share, "%")],
+             ["Feedback items", g.feedback_items]];
+  return `<div class="tiles">${t.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
+}
+
+function weekly(g, id) {
+  const rows = Object.entries(g.weekly_active_users);
+  if (!rows.length) return `<p class="empty">No activity yet.</p>`;
+  const W = 640, H = 160, pad = { l: 32, r: 8, t: 10, b: 24 };
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  const bw = Math.min(36, (W - pad.l - pad.r) / rows.length - 6);
+  const x = i => pad.l + i * ((W - pad.l - pad.r) / rows.length) + 3;
+  const y = v => H - pad.b - (v / max) * (H - pad.t - pad.b);
+  const bars = rows.map(([w, v], i) => {
+    const top = y(v), h = H - pad.b - top, r = Math.min(4, bw / 2, h);
+    const d = `M${x(i)},${H - pad.b} V${top + r} Q${x(i)},${top} ${x(i) + r},${top} H${x(i) + bw - r} Q${x(i) + bw},${top} ${x(i) + bw},${top + r} V${H - pad.b} Z`;
+    return `<path d="${d}" fill="var(--bar)"/><rect x="${x(i) - 3}" y="${pad.t}" width="${bw + 6}" height="${H - pad.t - pad.b}" fill="transparent" data-tip="${esc(w)}: ${v} active"/>
+            <text x="${x(i) + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(w.slice(5))}</text>`;
+  }).join("");
+  const grid = [0, max].map(v => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>
+     <text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`).join("");
+  return `<div class="chart" id="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly active users">${grid}${bars}</svg><div class="tip"></div></div>
+    <details><summary>Table view</summary><table><thead><tr><th>ISO week</th><th class="n">Active users</th></tr></thead>
+    <tbody>${rows.map(([w, v]) => `<tr><td>${esc(w)}</td><td class="n">${v}</td></tr>`).join("")}</tbody></table></details>`;
+}
+
+function perPlanner(g) {
+  if (!g.per_planner) return "";
+  const rows = Object.entries(g.per_planner);
+  if (!rows.length) return `<p class="empty">No decisions yet.</p>`;
+  return `<table><thead><tr><th>Planner</th><th class="n">Approvals</th><th class="n">Rejections</th><th class="n">Copilot questions</th></tr></thead>
+    <tbody>${rows.map(([u, c]) => `<tr><td>${esc(u)}</td><td class="n">${c.approvals}</td><td class="n">${c.rejections}</td><td class="n">${c.copilot}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function hover(id) {
+  const el = document.getElementById(id); if (!el) return;
+  const tip = el.querySelector(".tip");
+  el.querySelectorAll("[data-tip]").forEach(r => {
+    r.addEventListener("mousemove", e => { const b = el.getBoundingClientRect();
+      tip.textContent = r.dataset.tip; tip.style.opacity = 1; tip.style.left = (e.clientX - b.left + 10) + "px"; tip.style.top = (e.clientY - b.top - 28) + "px"; });
+    r.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+
+async function load(days) {
+  const r = await fetch("/api/adoption" + (days ? `?days=${days}` : ""));
+  if (r.status === 401) { location.href = "/login"; return; }
+  const m = await r.json();
+  document.getElementById("out").innerHTML = ["registered", "guest"].map(k => {
+    const g = m.groups[k];
+    return `<h2>${k === "registered" ? "Registered planners" : "Guest sandbox users"} (${g.users} accounts)</h2>${tiles(g)}
+      <h2>Weekly active ${k === "registered" ? "planners" : "guests"}</h2>${weekly(g, "wk-" + k)}
+      ${g.per_planner ? `<h2>Per user</h2>${perPlanner(g)}` : ""}`;
+  }).join("");
+  hover("wk-registered"); hover("wk-guest");
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  load(b.dataset.d);
+});
+load("");
+</script>
+</body>
+</html>

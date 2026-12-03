@@ -46,6 +46,15 @@ def detect(scn: Scenario, cfg: DetectConfig | None = None) -> list[ExceptionItem
                 severity=round(max(sim.lost_units, avg) * node.lost_margin, 2),
                 detail={"p_stockout": round(p, 3), "first_short_day": sim.first_short_day,
                         "expected_lost_units": round(sim.lost_units, 1)}))
+        elif avg <= 0 and sim.end_inventory > 0:
+            # stock with no forecast demand at all: dead stock. Cover is undefined, so the
+            # severity is the carrying cost of the stock over the horizon.
+            n += 1
+            out.append(ExceptionItem(
+                f"EX-{n:03d}", EXCESS, key,
+                severity=round(sim.end_inventory * node.holding_per_day * scn.horizon, 2),
+                detail={"end_cover_days": None, "end_inventory": round(sim.end_inventory),
+                        "note": "no forecast demand"}))
         elif days_of_cover(sim.end_inventory, avg) > cfg.excess_cover_days:
             n += 1
             extra_days = days_of_cover(sim.end_inventory, avg) - cfg.excess_cover_days

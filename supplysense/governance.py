@@ -49,9 +49,10 @@ class AuditLog:
 
     GENESIS = "0" * 64
 
-    def __init__(self, clock=time.time):
+    def __init__(self, clock=time.time, sink=None):
         self.entries: list[dict] = []
         self._clock = clock
+        self.sink = sink          # optional callable(entry): persists each entry as it is written
 
     def append(self, actor: str, event: str, payload: dict) -> dict:
         prev = self.entries[-1]["hash"] if self.entries else self.GENESIS
@@ -59,6 +60,8 @@ class AuditLog:
                  "event": event, "payload": payload, "prev_hash": prev}
         entry["hash"] = self._digest(entry)
         self.entries.append(entry)
+        if self.sink:
+            self.sink(entry)
         return entry
 
     @staticmethod

@@ -91,9 +91,8 @@ def test_copilot_is_read_only(run):
 
 
 def test_chat_endpoint_works_offline():
-    from fastapi.testclient import TestClient
-    from supplysense.api import app
-    c = TestClient(app)
+    from helpers import authed_client
+    c = authed_client()
     c.post("/api/run?seed=7")
     r = c.post("/api/chat", json={"question": "what is pending approval?"})
     assert r.status_code == 200 and r.json()["source"] == "rules" and r.json()["grounded"]

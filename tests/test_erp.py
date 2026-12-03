@@ -115,9 +115,8 @@ def test_weekday_forecast_uses_history_only():
 
 
 def test_import_api_sample_and_upload():
-    from fastapi.testclient import TestClient
-    from supplysense.api import app
-    c = TestClient(app)
+    from helpers import authed_client
+    c = authed_client()
     r = c.post("/api/import/sample")
     assert r.status_code == 200
     assert r.json()["data_quality"]["by_severity"]["ERROR"] == 14

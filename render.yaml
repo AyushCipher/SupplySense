@@ -1,0 +1,26 @@
+# One-click deploy: Render dashboard -> New -> Blueprint -> pick this repo.
+# Secrets marked sync:false are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: supplysense
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL          # e.g. a Neon Postgres URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PILOT_INVITE_CODE
+        sync: false
+      - key: ADMIN_USERS
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GUEST_ACCESS
+        value: "1"
+      - key: LLM_EXPLANATIONS      # "1" sends every proposal explanation to Gemini (quota!)
+        value: "0"
+      - key: CHAT_LIMIT_PER_HOUR
+        value: "20"

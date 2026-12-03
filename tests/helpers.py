@@ -13,3 +13,20 @@ def tiny_scenario(on_hand_blr=20, on_hand_chn=800, po_revised=None, horizon=20):
                     sku_supplier={"SKU-01": "SUP-1"}, pos=pos, costs=CostModel(),
                     realized_demand={k: [10] * horizon for k in nodes},
                     realized_arrival={"PO-1": po_revised or 6})
+
+
+def authed_client(store=None, username="alice", role="planner", app=None):
+    """TestClient logged in as `username` on a fresh in-memory app (or the given one)."""
+    from fastapi.testclient import TestClient
+    from supplysense.api import create_app
+    from supplysense.auth import hash_password
+    from supplysense.store import MemoryStore
+    if app is None:
+        app = create_app(store or MemoryStore())
+    st = app.state.store
+    if not st.get_user(username):
+        st.create_user(username, hash_password("password123"), role)
+    c = TestClient(app)
+    r = c.post("/api/login", json={"username": username, "password": "password123"})
+    assert r.status_code == 200, r.text
+    return c

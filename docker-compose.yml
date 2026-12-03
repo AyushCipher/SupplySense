@@ -1,0 +1,28 @@
+# Local production-like stack: app + Postgres.   docker compose up --build
+# Then open http://localhost:8000 (or set APP_PORT if 8000 is taken) (sign up with invite code "local-pilot", or use guest access).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: supplysense
+      POSTGRES_PASSWORD: supplysense
+      POSTGRES_DB: supplysense
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supplysense"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    ports: ["${APP_PORT:-8000}:8000"]
+    environment:
+      DATABASE_URL: postgresql://supplysense:supplysense@db:5432/supplysense
+      SESSION_SECRET: change-me-local-only
+      PILOT_INVITE_CODE: local-pilot
+      ADMIN_USERS: admin
+      GUEST_ACCESS: "1"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  pgdata:
